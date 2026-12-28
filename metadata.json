@@ -1,0 +1,6 @@
+{
+  "name": "CampusShield",
+  "description": "Smart Campus Disaster & Emergency Response System with Student SOS alerting, live safe shelter tracking, first-aid guides, and a Security Admin dispatch console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusShield — Smart Campus Disaster &amp; Emergency Response</title>
+  <meta name="description" content="Smart Campus Disaster &amp; Emergency Response System with Student SOS alerting, live safe shelter tracking, first-aid guides, and a Security Admin dispatch console." />
+  <meta property="og:title" content="CampusShield — Smart Campus Disaster &amp; Emergency Response" />
+  <meta property="og:description" content="Smart Campus Disaster &amp; Emergency Response System with one-tap SOS alerts, live shelter capacity, and coordinated dispatch controls." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0F172A" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#0F172A',
+            surface: '#1E293B',
+            surfaceHover: '#263449',
+            borderSubtle: '#334155',
+            emergency: '#EF4444',
+            warning: '#F59E0B',
+            safe: '#10B981'
+          },
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #0F172A;
+      color: #F1F5F9;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .text-balance {
+      text-wrap: balance;
+    }
+
+    /* SOS radial pulse */
+    @keyframes sosPulseRing {
+      0% {
+        transform: scale(1);
+        opacity: 0.65;
+      }
+      75% {
+        transform: scale(1.13);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.13);
+        opacity: 0;
+      }
+    }
+
+    @keyframes sosBreath {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45), 0 14px 36px -8px rgba(239, 68, 68, 0.5);
+      }
+      50% {
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0), 0 18px 44px -6px rgba(239, 68, 68, 0.65);
+      }
+    }
+
+    .sos-ring {
+      animation: sosPulseRing 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    .sos-btn-pulse {
+      animation: sosBreath 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    /* Smooth continuous broadcast ticker */
+    @keyframes tickerScroll {
+      0% {
+        transform: translate3d(0%, 0, 0);
+      }
+      100% {
+        transform: translate3d(-50%, 0, 0);
+      }
+    }
+
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll 34s linear infinite;
+    }
+
+    .ticker-viewport:hover .ticker-track,
+    .ticker-viewport:focus-within .ticker-track {
+      animation-play-state: paused;
+    }
+
+    /* Toast transitions */
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .toast-enter {
+      animation: toastIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Modal reveal */
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .modal-enter {
+      animation: modalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom subtle dark scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0F172A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Respect reduced motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+      .sos-ring,
+      .sos-btn-pulse,
+      .ticker-track,
+      .toast-enter,
+      .modal-enter {
+        animation: none !important;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-canvas text-slate-100 selection:bg-emergency/30 selection:text-white">
+
+  <!-- Sticky Top Command Header -->
+  <header class="sticky top-0 z-40 bg-canvas/95 backdrop-blur-md border-b border-slate-800">
+    <!-- Primary Nav Row -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Wordmark -->
+      <a href="#top" id="brandHomeLink" class="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 rounded-md py-1">
+        <span class="w-8 h-8 rounded-lg bg-emergency flex items-center justify-center shadow-sm" aria-hidden="true">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 8v4"/>
+            <path d="M12 16h.01"/>
+          </svg>
+        </span>
+        <span class="font-display font-bold text-lg tracking-tight text-white">CampusShield</span>
+      </a>
+
+      <!-- Center Quick Anchor Links (Desktop) -->
+      <nav id="desktopQuickNav" class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-400" aria-label="Section navigation">
+      </nav>
+
+      <!-- Mode Switcher: Student View vs Security Admin View -->
+      <div class="flex items-center bg-surface border border-slate-700/80 rounded-lg p-1 shrink-0" role="tablist" aria-label="Application Role Switcher">
+        <button
+          id="tabStudent"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="studentView"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span>Student View</span>
+        </button>
+        <button
+          id="tabAdmin"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="adminView"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Security Admin</span>
+          <span id="adminPendingCountBadge" class="ml-0.5 font-mono tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded bg-emergency text-white hidden">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Simulated Campus Alert Ticker Bar -->
+    <div id="broadcastTickerBar" class="border-t border-slate-800/80 transition-colors duration-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center gap-3 overflow-hidden">
+        <div id="broadcastLevelTag" class="flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-semibold tracking-wide uppercase whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 11 18-5v12L3 14v-3z"/>
+            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+          </svg>
+          <span id="broadcastLevelText">Advisory</span>
+        </div>
+        <div class="h-3.5 w-px bg-slate-600/60 shrink-0" aria-hidden="true"></div>
+        <div class="ticker-viewport flex-1 overflow-hidden relative" aria-live="polite">
+          <div id="tickerTrack" class="ticker-track text-xs sm:text-[13px] font-medium whitespace-nowrap">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+        <span id="broadcastUpdatedMeta" class="hidden md:inline-block shrink-0 font-mono text-[11px] tabular-nums opacity-80 whitespace-nowrap"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="top" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== STUDENT VIEW ==================== -->
+    <section id="studentView" role="tabpanel" aria-labelledby="tabStudent" class="space-y-10 sm:space-y-12">
+
+      <!-- 1. One-Tap SOS Alert Panel -->
+      <section id="sos-panel" aria-labelledby="sosHeading" class="scroll-mt-32">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+          <!-- Left Column: Selectors & Incident Context -->
+          <div class="lg:col-span-7 bg-surface border border-slate-700/80 rounded-xl p-5 sm:p-7 flex flex-col justify-between gap-6">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <p class="text-xs font-medium text-slate-400">
+                  Campus Emergency Response · Instant Dispatch
+                </p>
+                <span class="font-mono text-xs text-slate-400 tabular-nums" id="studentClockLabel">--:--:--</span>
+              </div>
+              <h1 id="sosHeading" class="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight text-balance">
+                Request immediate campus assistance
+              </h1>
+              <p class="text-sm sm:text-[15px] text-slate-300 mt-2 max-w-2xl leading-relaxed">
+                Select your current campus zone and emergency type, then trigger the SOS alert. Security teams receive your location immediately.
+              </p>
+            </div>
+
+            <!-- Zone Selector -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-slate-200">1. Select Campus Zone</label>
+                <span id="selectedZoneSummary" class="text-xs font-mono text-slate-400 truncate max-w-[200px]"></span>
+              </div>
+              <div id="zoneSelectorGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" role="group" aria-label="Select Campus Zone">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Emergency Type Selector -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-slate-200">2. Select Emergency Type</label>
+                <span id="selectedTypeSummary" class="text-xs font-mono text-slate-400"></span>
+              </div>
+              <div id="typeSelectorGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="group" aria-label="Select Emergency Type">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Optional Details Input -->
+            <div class="space-y-1.5">
+              <label for="sosNoteInput" class="block text-xs font-semibold text-slate-200">
+                Room, floor, or situation note <span class="font-normal text-slate-400">(optional)</span>
+              </label>
+              <input
+                id="sosNoteInput"
+                type="text"
+                maxlength="140"
+                placeholder="e.g., 2nd floor east staircase, smoke odor near lab door"
+                class="w-full h-11 px-3.5 rounded-lg bg-canvas border border-slate-700 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400 transition-colors"
+              />
+            </div>
+
+            <!-- Emergency Hotlines Strip -->
+            <div class="pt-4 border-t border-slate-700/80 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+              <span class="font-medium text-slate-400">Direct lines:</span>
+              <button type="button" data-copy="100-555-0199" class="inline-flex items-center gap-1.5 hover:text-white transition-colors font-mono tabular-nums">
+                <span class="font-sans text-slate-400">Security</span> 100-555-0199
+              </button>
+              <span class="text-slate-600" aria-hidden="true">·</span>
+              <button type="button" data-copy="100-555-0102" class="inline-flex items-center gap-1.5 hover:text-white transition-colors font-mono tabular-nums">
+                <span class="font-sans text-slate-400">Medical</span> 100-555-0102
+              </button>
+              <span class="text-slate-600" aria-hidden="true">·</span>
+              <button type="button" data-copy="100-555-0101" class="inline-flex items-center gap-1.5 hover:text-white transition-colors font-mono tabular-nums">
+                <span class="font-sans text-slate-400">Fire</span> 100-555-0101
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column: Dominant SOS Trigger & Confirmation State -->
+          <div class="lg:col-span-5 bg-surface border border-slate-700/80 rounded-xl p-6 sm:p-8 flex flex-col items-center justify-center text-center relative overflow-hidden">
+            <!-- Idle / Ready State -->
+            <div id="sosReadyContainer" class="flex flex-col items-center justify-center w-full gap-6">
+              <div class="text-xs font-medium text-slate-400">
+                Ready to alert · <span id="sosTargetPreview" class="text-slate-200 font-semibold">Main Academic Block · Medical</span>
+              </div>
+
+              <!-- Pulsing SOS Button Wrapper -->
+              <div class="relative flex items-center justify-center my-2">
+                <span class="sos-ring absolute w-52 h-52 sm:w-56 sm:h-56 rounded-full border-2 border-emergency/50 pointer-events-none" aria-hidden="true"></span>
+                <button
+                  id="triggerSosBtn"
+                  type="button"
+                  class="sos-btn-pulse relative z-10 w-48 h-48 sm:w-52 sm:h-52 rounded-full bg-emergency hover:bg-red-600 active:scale-[0.97] text-white flex flex-col items-center justify-center gap-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-400/70 focus-visible:ring-offset-4 focus-visible:ring-offset-surface cursor-pointer"
+                >
+                  <svg class="w-10 h-10 sm:w-11 sm:h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <path d="M12 9v4"/>
+                    <path d="M12 17h.01"/>
+                  </svg>
+                  <span class="font-display font-extrabold text-base sm:text-lg tracking-wide leading-tight px-4">
+                    TRIGGER SOS ALERT
+                  </span>
+                </button>
+              </div>
+
+              <p class="text-xs text-slate-400 max-w-xs leading-relaxed">
+                Logs an instant priority incident in the Security Admin dispatch queue with timestamp and zone ID.
+              </p>
+            </div>
+
+            <!-- Confirmation Banner State (Shown after submitting SOS) -->
+            <div id="sosConfirmationBanner" class="hidden w-full text-left space-y-5" role="status" aria-live="polite">
+              <div class="rounded-lg bg-emerald-500/15 border border-emerald-500/40 p-4 sm:p-5 space-y-2.5">
+                <div class="flex items-start gap-3">
+                  <span class="w-9 h-9 rounded-full bg-safe/20 text-safe flex items-center justify-center shrink-0 mt-0.5">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                      <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                  </span>
+                  <div class="min-w-0">
+                    <h2 class="font-display text-lg font-bold text-white leading-snug">
+                      Help Dispatched – Stay at your marked zone.
+                    </h2>
+                    <p class="text-xs sm:text-sm text-emerald-200/90 mt-1">
+                      Security Command has received your alert and assigned response protocols.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm border-y border-slate-700/80 py-4">
+                <div>
+                  <dt class="text-xs text-slate-400">Incident ID</dt>
+                  <dd id="confirmIncidentId" class="font-mono font-semibold text-white tabular-nums mt-0.5"></dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-slate-400">Live Status</dt>
+                  <dd id="confirmIncidentStatus" class="font-semibold mt-0.5"></dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-slate-400">Campus Zone</dt>
+                  <dd id="confirmIncidentZone" class="font-medium text-slate-100 mt-0.5 truncate"></dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-slate-400">Emergency Type</dt>
+                  <dd id="confirmIncidentType" class="font-medium text-slate-100 mt-0.5"></dd>
+                </div>
+                <div class="col-span-2">
+                  <dt class="text-xs text-slate-400">Submitted Time</dt>
+                  <dd id="confirmIncidentTime" class="font-mono text-xs text-slate-200 tabular-nums mt-0.5"></dd>
+                </div>
+              </dl>
+
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  id="sendAnotherSosBtn"
+                  type="button"
+                  class="flex-1 h-11 px-4 rounded-lg bg-slate-700/70 hover:bg-slate-700 text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                >
+                  Send Another Alert
+                </button>
+                <button
+                  id="viewInAdminBtn"
+                  type="button"
+                  class="flex-1 h-11 px-4 rounded-lg bg-emergency hover:bg-red-600 text-sm font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                >
+                  Track in Admin Queue
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Student's Active / Recent Submitted Alerts Tracker -->
+        <div id="studentRecentAlertsWrap" class="hidden mt-5 bg-surface border border-slate-700/80 rounded-xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="font-display text-sm font-bold text-white">Your Submitted Alerts</h2>
+            <span class="text-xs text-slate-400">Status updates live as Security responds</span>
+          </div>
+          <div id="studentRecentAlertsList" class="divide-y divide-slate-700/70">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Live Campus Safe Shelters & Capacity Tracker -->
+      <section id="shelters" aria-labelledby="sheltersHeading" class="scroll-mt-32 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-slate-800">
+          <div>
+            <h2 id="sheltersHeading" class="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+              Live Campus Safe Shelters
+            </h2>
+            <p class="text-sm text-slate-400 mt-1">
+              Real-time capacity and directions across designated campus assembly points.
+            </p>
+          </div>
+          <div id="shelterSummaryLine" class="text-xs sm:text-sm font-mono text-slate-300 tabular-nums whitespace-nowrap">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div id="studentSheltersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- 3. Interactive Emergency & First-Aid Guide + Personal Safety Checklist -->
+      <section id="guides" aria-labelledby="guidesHeading" class="scroll-mt-32 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-slate-800">
+          <div>
+            <h2 id="guidesHeading" class="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
+              Emergency &amp; First-Aid Guide
+            </h2>
+            <p class="text-sm text-slate-400 mt-1">
+              Filterable quick-action protocols and your personal readiness checklist.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Quick-Action Guide Cards -->
+          <div class="lg:col-span-8 space-y-4">
+            <!-- Search & Category Filter Row -->
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"/>
+                  <path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input
+                  id="guideSearchInput"
+                  type="search"
+                  placeholder="Search fire, earthquake, bleeding, lightning..."
+                  aria-label="Search emergency guides"
+                  class="w-full h-11 pl-10 pr-4 rounded-lg bg-surface border border-slate-700/80 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-slate-400 transition-colors"
+                />
+              </div>
+              <div id="guideFilterTabs" class="flex items-center gap-1 bg-surface border border-slate-700/80 rounded-lg p-1 overflow-x-auto shrink-0" role="group" aria-label="Filter guides by category">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Cards Grid -->
+            <div id="guideCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Personal Safety Checklist Panel -->
+          <aside class="lg:col-span-4 bg-surface border border-slate-700/80 rounded-xl p-5 sm:p-6 space-y-4 lg:sticky lg:top-28">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-display text-base font-bold text-white">Personal Safety Checklist</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Saved automatically to this device.</p>
+              </div>
+              <span id="checklistProgressText" class="font-mono text-xs font-semibold text-safe tabular-nums whitespace-nowrap">0 / 0</span>
+            </div>
+
+            <!-- Checklist Progress Bar -->
+            <div class="h-2 w-full rounded-full bg-canvas overflow-hidden">
+              <div id="checklistProgressBar" class="h-full bg-safe rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+
+            <!-- Checkable Items -->
+            <ul id="safetyChecklistItems" class="space-y-1.5">
+              <!-- Populated by JS -->
+            </ul>
+
+            <!-- Add Custom Checklist Item -->
+            <form id="addChecklistForm" class="pt-3 border-t border-slate-700/80 flex gap-2">
+              <input
+                id="newChecklistInput"
+                type="text"
+                maxlength="80"
+                placeholder="Add personal item..."
+                aria-label="Add personal safety checklist item"
+                class="flex-1 h-10 px-3 rounded-lg bg-canvas border border-slate-700 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-slate-400"
+              />
+              <button
+                type="submit"
+                class="h-10 px-3.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+              >
+                Add
+              </button>
+            </form>
+
+            <div class="flex items-center justify-between pt-1">
+              <span id="checklistCompleteNotice" class="text-xs text-safe font-medium"></span>
+              <button
+                id="clearChecklistBtn"
+                type="button"
+                class="text-xs font-medium text-slate-400 hover:text-slate-200 underline underline-offset-4 transition-colors"
+              >
+                Uncheck all
+              </button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- ==================== SECURITY ADMIN VIEW ==================== -->
+    <section id="adminView" role="tabpanel" aria-labelledby="tabAdmin" class="hidden space-y-8 sm:space-y-10">
+
+      <!-- Admin Header & Live Command Metrics -->
+      <div class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-medium text-amber-400 mb-1">Security Command Center</p>
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Incident Dispatch &amp; Shelter Controls
+            </h1>
+            <p class="text-sm text-slate-400 mt-1">
+              Monitor live SOS alerts, deploy response teams, adjust safe zone counts, and publish campus broadcasts.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="adminSimulateAlertBtn"
+              type="button"
+              class="h-10 px-4 rounded-lg bg-surface hover:bg-surfaceHover border border-slate-700 text-xs sm:text-sm font-semibold text-slate-100 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+            >
+              + Simulate Test SOS
+            </button>
+          </div>
+        </div>
+
+        <!-- Single-Row Metrics Strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 bg-surface border border-slate-700/80 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-700/80 overflow-hidden">
+          <div class="p-4 sm:p-5">
+            <p class="text-xs text-slate-400 font-medium">Pending Dispatch</p>
+            <p id="metricPending" class="font-display font-bold text-2xl sm:text-3xl text-emergency tabular-nums mt-1">0</p>
+            <p class="text-xs text-slate-400 mt-1">Awaiting response team</p>
+          </div>
+          <div class="p-4 sm:p-5 border-l border-slate-700/80 lg:border-l-0">
+            <p class="text-xs text-slate-400 font-medium">Teams Dispatched</p>
+            <p id="metricDispatched" class="font-display font-bold text-2xl sm:text-3xl text-warning tabular-nums mt-1">0</p>
+            <p class="text-xs text-slate-400 mt-1">Active on campus</p>
+          </div>
+          <div class="p-4 sm:p-5">
+            <p class="text-xs text-slate-400 font-medium">Resolved Incidents</p>
+            <p id="metricResolved" class="font-display font-bold text-2xl sm:text-3xl text-safe tabular-nums mt-1">0</p>
+            <p class="text-xs text-slate-400 mt-1">Closed &amp; verified safe</p>
+          </div>
+          <div class="p-4 sm:p-5 border-l border-slate-700/80 lg:border-l-0">
+            <p class="text-xs text-slate-400 font-medium">Total Shelter Load</p>
+            <p id="metricShelterLoad" class="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums mt-1">0%</p>
+            <p id="metricShelterFraction" class="text-xs font-mono text-slate-400 tabular-nums mt-1">0 / 0 occupants</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Admin 2-Column Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Live Incident Dispatch Queue -->
+        <section id="dispatch-queue" aria-labelledby="queueHeading" class="lg:col-span-7 space-y-4 scroll-mt-32">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 id="queueHeading" class="font-display text-lg sm:text-xl font-bold text-white">
+              Live Incident Dispatch Queue
+            </h2>
+            <div id="adminStatusFilters" class="flex items-center gap-1 bg-surface border border-slate-700/80 rounded-lg p-1 overflow-x-auto" role="group" aria-label="Filter incidents by status">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              id="adminSearchInput"
+              type="search"
+              placeholder="Search by Incident ID, zone, or emergency type..."
+              aria-label="Search incidents"
+              class="w-full h-11 pl-10 pr-4 rounded-lg bg-surface border border-slate-700/80 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-slate-400 transition-colors"
+            />
+          </div>
+
+          <div id="adminIncidentsList" class="space-y-3.5">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Right Column: Campus Broadcast & Shelter Capacity Controls -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- Campus-Wide Broadcast Panel -->
+          <section id="broadcast-controls" aria-labelledby="broadcastHeading" class="bg-surface border border-slate-700/80 rounded-xl p-5 sm:p-6 space-y-4 scroll-mt-32">
+            <div>
+              <h2 id="broadcastHeading" class="font-display text-lg font-bold text-white">
+                Campus-Wide Broadcast
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">
+                Updates the live emergency alert ticker across both Student and Admin views immediately.
+              </p>
+            </div>
+
+            <form id="broadcastForm" class="space-y-3.5">
+              <!-- Severity Selector -->
+              <div class="space-y-1.5">
+                <span class="block text-xs font-semibold text-slate-300">Alert Level</span>
+                <div class="grid grid-cols-3 gap-2" role="group" aria-label="Broadcast alert level">
+                  <button type="button" data-broadcast-level="critical" class="broadcast-level-btn h-9 rounded-lg border text-xs font-semibold transition-colors">
+                    Critical
+                  </button>
+                  <button type="button" data-broadcast-level="advisory" class="broadcast-level-btn h-9 rounded-lg border text-xs font-semibold transition-colors">
+                    Advisory
+                  </button>
+                  <button type="button" data-broadcast-level="clear" class="broadcast-level-btn h-9 rounded-lg border text-xs font-semibold transition-colors">
+                    All Clear
+                  </button>
+                </div>
+              </div>
+
+              <!-- Message Input -->
+              <div class="space-y-1.5">
+                <label for="broadcastInput" class="block text-xs font-semibold text-slate-300">
+                  Ticker Message
+                </label>
+                <textarea
+                  id="broadcastInput"
+                  rows="3"
+                  maxlength="240"
+                  placeholder="Enter urgent campus-wide instructions..."
+                  class="w-full p-3 rounded-lg bg-canvas border border-slate-700 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-slate-400 resize-none transition-colors"
+                ></textarea>
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Shown live at the top of every screen</span>
+                  <span id="broadcastCharCount" class="font-mono tabular-nums">0 / 240</span>
+                </div>
+              </div>
+
+              <!-- Quick Demo Presets -->
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-preset="weather" class="px-2.5 py-1 rounded bg-canvas hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300 transition-colors">
+                  Weather Warning
+                </button>
+                <button type="button" data-preset="fire" class="px-2.5 py-1 rounded bg-canvas hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300 transition-colors">
+                  Fire Evacuation
+                </button>
+                <button type="button" data-preset="clear" class="px-2.5 py-1 rounded bg-canvas hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300 transition-colors">
+                  All Clear
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full h-11 rounded-lg bg-warning hover:bg-amber-400 text-slate-950 font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer"
+              >
+                Publish Broadcast Message
+              </button>
+            </form>
+          </section>
+
+          <!-- Shelter Capacity Management Controls -->
+          <section id="shelter-controls" aria-labelledby="shelterControlsHeading" class="bg-surface border border-slate-700/80 rounded-xl p-5 sm:p-6 space-y-4 scroll-mt-32">
+            <div>
+              <h2 id="shelterControlsHeading" class="font-display text-lg font-bold text-white">
+                Shelter Capacity Controls
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">
+                Adjustments sync immediately with Student View progress bars and availability badges.
+              </p>
+            </div>
+            <div id="adminSheltersList" class="divide-y divide-slate-700/80">
+              <!-- Populated by JS -->
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800 bg-canvas mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1">
+        <span class="font-display font-semibold text-slate-200">CampusShield</span>
+        <span aria-hidden="true">·</span>
+        <span>Smart Campus Disaster &amp; Emergency Response System</span>
+        <span aria-hidden="true">·</span>
+        <span>Local browser demo storage</span>
+      </div>
+      <button
+        id="resetDemoBtn"
+        type="button"
+        class="h-9 px-3.5 rounded-lg border border-slate-700 hover:border-slate-500 hover:text-white bg-surface text-xs font-medium text-slate-300 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+      >
+        Reset Demo Data
+      </button>
+    </div>
+  </footer>
+
+  <!-- Guide Detail Modal -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-enter w-full max-w-lg bg-surface border border-slate-700 rounded-xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-700/80 flex items-start justify-between gap-4">
+        <div>
+          <p id="guideModalCategory" class="text-xs font-mono font-semibold text-slate-400"></p>
+          <h3 id="guideModalTitle" class="font-display text-xl font-bold text-white mt-0.5"></h3>
+        </div>
+        <button id="closeGuideModalBtn" type="button" aria-label="Close guide details" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700/70 transition-colors shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="guideModalBody" class="p-5 overflow-y-auto space-y-4 text-sm text-slate-200 leading-relaxed">
+        <!-- Populated by JS -->
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-700/80 flex justify-end">
+        <button id="doneGuideModalBtn" type="button" class="h-10 px-5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs sm:text-sm font-semibold text-white transition-colors">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Demo Confirmation Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-enter w-full max-w-md bg-surface border border-slate-700 rounded-xl shadow-2xl p-6 space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="resetModalTitle" class="font-display text-lg font-bold text-white">Reset demo data?</h3>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          This clears all custom SOS alerts, status changes, shelter occupancy edits, checklist progress, and broadcast messages, restoring the initial campus scenario.
+        </p>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="cancelResetBtn" type="button" class="h-10 px-4 rounded-lg border border-slate-600 hover:bg-slate-700/60 text-xs sm:text-sm font-semibold text-slate-200 transition-colors">
+          Cancel
+        </button>
+        <button id="confirmResetBtn" type="button" class="h-10 px-4 rounded-lg bg-emergency hover:bg-red-600 text-xs sm:text-sm font-semibold text-white transition-colors">
+          Reset Everything
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-4 sm:right-6 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] sm:w-auto pointer-events-none" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'campusshield_state_v1';
+
+      const CAMPUS_ZONES = [
+        'Main Academic Block',
+        'Boys Hostel A',
+        'Girls Hostel B',
+        'Central Library',
+        'Workshop Labs',
+        'Sports Complex'
+      ];
+
+      const EMERGENCY_TYPES = [
+        { id: 'Medical', label: 'Medical', colorClass: 'text-rose-400', icon: 'medical' },
+        { id: 'Fire', label: 'Fire', colorClass: 'text-orange-400', icon: 'fire' },
+        { id: 'Structural/Weather', label: 'Structural / Weather', shortLabel: 'Weather', colorClass: 'text-amber-400', icon: 'weather' },
+        { id: 'Security', label: 'Security', colorClass: 'text-sky-400', icon: 'security' }
+      ];
+
+      const EMERGENCY_GUIDES = [
+        {
+          id: 'fire-evac',
+          category: 'Fire',
+          title: 'Fire Evacuation',
+          summary: 'Pull nearest alarm, stay low beneath smoke, and exit using marked stairwells only.',
+          accent: 'text-orange-400',
+          borderHover: 'hover:border-orange-500/50',
+          warning: 'Never use elevators during a fire alarm. Check door handles with the back of your hand before opening.',
+          steps: [
+            'Activate the nearest manual fire alarm call point if safe to do so.',
+            'Leave belongings behind and proceed calmly to the closest stairwell exit.',
+            'Stay low to the ground if smoke is present; cover nose and mouth with a damp cloth.',
+            'Close doors behind you to slow smoke and fire spread without locking them.',
+            'Proceed to Open Ground North or Auditorium Assembly Point and check in with your floor warden.'
+          ],
+          readTime: '4 steps · Critical'
+        },
+        {
+          id: 'earthquake-dch',
+          category: 'Earthquake',
+          title: 'Earthquake Drop-Cover-Hold',
+          summary: 'Drop to hands and knees, shelter under sturdy furniture, and hold on until shaking stops.',
+          accent: 'text-amber-400',
+          borderHover: 'hover:border-amber-500/50',
+          warning: 'Do not run outside while the ground is shaking—falling facade glass and debris pose the highest risk.',
+          steps: [
+            'DROP onto your hands and knees before the shaking knocks you down.',
+            'COVER your head and neck beneath a sturdy desk or interior wall away from windows.',
+            'HOLD ON to your shelter until shaking completely stops for at least 10 seconds.',
+            'Once clear, evacuate calmly via stairwells watching for downed power lines or cracked beams.',
+            'Expect aftershocks and report trapped individuals using the SOS panel.'
+          ],
+          readTime: '5 steps · Shelter'
+        },
+        {
+          id: 'medical-first-aid',
+          category: 'Medical',
+          title: 'Medical First Aid',
+          summary: 'Stabilize the scene, control bleeding with firm pressure, and guide responders to the exact room.',
+          accent: 'text-rose-400',
+          borderHover: 'hover:border-rose-500/50',
+          warning: 'Do not move someone with a suspected head, neck, or spine injury unless there is immediate danger.',
+          steps: [
+            'Ensure the area is safe from electrical, traffic, or chemical hazards before approaching.',
+            'Check responsiveness and breathing; send a bystander to trigger an SOS Medical alert.',
+            'For severe bleeding, apply direct, continuous firm pressure with a clean cloth or sterile gauze.',
+            'Keep the person warm, calm, and seated or lying flat until Campus Medical arrives.',
+            'Station someone at the block entrance to wave the ambulance or security rover inside.'
+          ],
+          readTime: '5 steps · Response'
+        },
+        {
+          id: 'severe-storm',
+          category: 'Storm',
+          title: 'Severe Storm & Flooding',
+          summary: 'Move indoors away from glass skylights, avoid basement water pooling, and monitor broadcasts.',
+          accent: 'text-sky-400',
+          borderHover: 'hover:border-sky-500/50',
+          warning: 'Stay clear of tall trees, metal bleachers at Sports Complex, and flooded electrical rooms.',
+          steps: [
+            'Relocate immediately from open fields or terraces to sturdy enclosed buildings.',
+            'Keep clear of large glass corridors in Main Academic Block and Central Library.',
+            'Unplug non-essential lab electronics in Workshop Labs if water ingress threatens.',
+            'Avoid walking or driving through moving floodwater deeper than ankle height.',
+            'Keep the CampusShield ticker open for Admin All Clear instructions before stepping out.'
+          ],
+          readTime: '5 steps · Advisory'
+        }
+      ];
+
+      const BROADCAST_PRESETS = {
+        weather: {
+          level: 'advisory',
+          message: 'Severe thunderstorm advisory in effect until 18:30. Clear Sports Complex fields and proceed to nearest covered assembly zone.'
+        },
+        fire: {
+          level: 'critical',
+          message: 'Emergency fire alert near Workshop Labs wing B. Evacuate via East Stairwell to Open Ground North immediately. Do not use elevators.'
+        },
+        clear: {
+          level: 'clear',
+          message: 'All Clear: Campus operations have returned to normal. Thank you for following CampusShield safety instructions.'
+        }
+      };
+
+      const ICONS = {
+        medical: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>`,
+        fire: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+        weather: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m13 11-4 6h6l-4 6"/></svg>`,
+        security: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+        clock: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+        mapPin: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+        check: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`,
+        alertCircle: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+        truck: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`,
+        trash: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`
+      };
+
+      function createDefaultState() {
+        const now = Date.now();
+        return {
+          mode: 'student',
+          incidentCounter: 404,
+          selectedZone: CAMPUS_ZONES[0],
+          selectedType: 'Medical',
+          lastSubmittedIncidentId: null,
+          broadcast: {
+            level: 'advisory',
+            message: 'Weather Advisory: High wind gusts expected near Sports Complex until 18:00. Keep exits clear and follow floor warden directions.',
+            updatedAt: now - 6 * 60 * 1000
+          },
+          shelters: [
+            {
+              id: 'auditorium',
+              name: 'Auditorium Assembly Point',
+              occupancy: 140,
+              capacity: 300,
+              distance: '180 m east of Main Academic Block',
+              directions: 'Enter through wide Ramp B beside Gate 2; medical desk inside foyer.'
+            },
+            {
+              id: 'north-ground',
+              name: 'Open Ground North',
+              occupancy: 190,
+              capacity: 500,
+              distance: '240 m north of Workshop Labs',
+              directions: 'Primary earthquake & fire muster area; follow glowing green bollards.'
+            },
+            {
+              id: 'admin-basement',
+              name: 'Admin Block Basement',
+              occupancy: 122,
+              capacity: 150,
+              distance: '95 m south of Central Library',
+              directions: 'Reinforced storm shelter with backup generator; use Stairwell A.'
+            },
+            {
+              id: 'main-plaza',
+              name: 'Main Gate Plaza',
+              occupancy: 250,
+              capacity: 250,
+              distance: '310 m west of Boys Hostel A',
+              directions: 'Currently at capacity. Redirect incoming groups to Open Ground North.'
+            }
+          ],
+          incidents: [
+            {
+              id: 'CS-2026-0403',
+              type: 'Medical',
+              zone: 'Central Library',
+              note: 'Student fainted in 2nd floor silent reading wing near elevator lobby.',
+              status: 'Pending',
+              createdAt: now - 4 * 60 * 1000,
+              dispatchedAt: null,
+              resolvedAt: null,
+              submittedByStudent: false
+            },
+            {
+              id: 'CS-2026-0402',
+              type: 'Structural/Weather',
+              zone: 'Workshop Labs',
+              note: 'Loose roofing sheet reported rattling over Bay 3 walkway during wind gusts.',
+              status: 'Dispatched',
+              createdAt: now - 17 * 60 * 1000,
+              dispatchedAt: now - 12 * 60 * 1000,
+              resolvedAt: null,
+              submittedByStudent: false
+            },
+            {
+              id: 'CS-2026-0401',
+              type: 'Fire',
+              zone: 'Main Academic Block',
+              note: 'Smoke detector triggered in pantry room; verified as steam, cleared by team.',
+              status: 'Resolved',
+              createdAt: now - 46 * 60 * 1000,
+              dispatchedAt: now - 42 * 60 * 1000,
+              resolvedAt: now - 28 * 60 * 1000,
+              submittedByStudent: false
+            }
+          ],
+          checklist: [
+            { id: 'chk-1', text: 'Carry student ID card and hostel pass', checked: true, custom: false },
+            { id: 'chk-2', text: 'Move away from glass windows and heavy shelves', checked: false, custom: false },
+            { id: 'chk-3', text: 'Keep phone battery above 20% or enable low-power mode', checked: true, custom: false },
+            { id: 'chk-4', text: 'Wear closed-toe shoes before evacuating', checked: false, custom: false },
+            { id: 'chk-5', text: 'Identify two alternate stair exits from your current block', checked: false, custom: false },
+            { id: 'chk-6', text: 'Pack essential medications, water bottle, and flashlight', checked: false, custom: false },
+            { id: 'chk-7', text: 'Check in with roommates or your assigned floor warden', checked: false, custom: false }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.shelters) || !Array.isArray(parsed.incidents) || !parsed.broadcast) {
+            return createDefaultState();
+          }
+          if (!Array.isArray(parsed.checklist)) {
+            parsed.checklist = createDefaultState().checklist;
+          }
+          return parsed;
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let uiState = {
+        guideCategory: 'All',
+        guideQuery: '',
+        adminStatusFilter: 'All',
+        adminQuery: '',
+        draftBroadcastLevel: state.broadcast.level,
+        showingConfirmation: false
+      };
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Storage quota reached; changes stay active for this session.', 'warning');
+        }
+      }
+
+      function escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatTimeElapsed(timestamp) {
+        const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+        if (diffSec < 45) return 'Just now';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin}m ago`;
+        const diffHr = Math.floor(diffMin / 60);
+        const remMin = diffMin % 60;
+        if (diffHr < 24) return remMin > 0 ? `${diffHr}h ${remMin}m ago` : `${diffHr}h ago`;
+        const diffDay = Math.floor(diffHr / 24);
+        return `${diffDay}d ago`;
+      }
+
+      function formatClockTime(timestamp) {
+        return new Date(timestamp).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      }
+
+      function getShelterStatus(shelter) {
+        const ratio = shelter.capacity > 0 ? shelter.occupancy / shelter.capacity : 1;
+        if (shelter.occupancy >= shelter.capacity) {
+          return {
+            label: 'Full',
+            badgeClasses: 'bg-red-500/15 text-red-300 border-red-500/40',
+            barClass: 'bg-emergency',
+            icon: ICONS.alertCircle
+          };
+        }
+        if (ratio >= 0.7) {
+          return {
+            label: 'Filling Fast',
+            badgeClasses: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+            barClass: 'bg-warning',
+            icon: ICONS.clock
+          };
+        }
+        return {
+          label: 'Open',
+          badgeClasses: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+          barClass: 'bg-safe',
+          icon: ICONS.check
+        };
+      }
+
+      function getIncidentStatusMeta(status) {
+        if (status === 'Dispatched') {
+          return {
+            label: 'Dispatched',
+            badgeClasses: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+            icon: ICONS.truck
+          };
+        }
+        if (status === 'Resolved') {
+          return {
+            label: 'Resolved',
+            badgeClasses: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+            icon: ICONS.check
+          };
+        }
+        return {
+          label: 'Pending',
+          badgeClasses: 'bg-red-500/15 text-red-300 border-red-500/40',
+          icon: ICONS.alertCircle
+        };
+      }
+
+      function getTypeMeta(typeId) {
+        return EMERGENCY_TYPES.find(t => t.id === typeId) || EMERGENCY_TYPES[0];
+      }
+
+      function generateIncidentId() {
+        const year = new Date().getFullYear();
+        const num = String(state.incidentCounter).padStart(4, '0');
+        state.incidentCounter += 1;
+        return `CS-${year}-${num}`;
+      }
+
+      function showToast(message, variant = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const styles = {
+          success: 'bg-slate-900 border-emerald-500/50 text-emerald-200',
+          warning: 'bg-slate-900 border-amber-500/50 text-amber-200',
+          error: 'bg-slate-900 border-red-500/50 text-red-200',
+          info: 'bg-slate-900 border-slate-600 text-slate-100'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-lg border shadow-xl text-xs sm:text-sm font-medium ${styles[variant] || styles.info}`;
+        toast.innerHTML = `<span class="flex-1">${escapeHTML(message)}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.transition = 'opacity 180ms ease, transform 180ms ease';
+          toast.style.opacity = '0';
+          toast.style.transform = 'translate3d(0, 6px, 0)';
+          setTimeout(() => toast.remove(), 200);
+        }, 3200);
+      }
+
+      // ---- RENDERERS ----
+
+      function renderHeaderAndMode() {
+        const studentView = document.getElementById('studentView');
+        const adminView = document.getElementById('adminView');
+        const tabStudent = document.getElementById('tabStudent');
+        const tabAdmin = document.getElementById('tabAdmin');
+        const desktopQuickNav = document.getElementById('desktopQuickNav');
+        const pendingBadge = document.getElementById('adminPendingCountBadge');
+
+        const isAdmin = state.mode === 'admin';
+        studentView.classList.toggle('hidden', isAdmin);
+        adminView.classList.toggle('hidden', !isAdmin);
+
+        tabStudent.setAttribute('aria-selected', String(!isAdmin));
+        tabAdmin.setAttribute('aria-selected', String(isAdmin));
+
+        if (!isAdmin) {
+          tabStudent.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 bg-safe text-slate-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400';
+          tabAdmin.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400';
+          desktopQuickNav.innerHTML = `
+            <a href="#sos-panel" class="hover:text-white transition-colors whitespace-nowrap shrink-0">SOS Alert</a>
+            <a href="#shelters" class="hover:text-white transition-colors whitespace-nowrap shrink-0">Safe Shelters</a>
+            <a href="#guides" class="hover:text-white transition-colors whitespace-nowrap shrink-0">First-Aid Guide</a>
+          `;
+        } else {
+          tabAdmin.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 bg-warning text-slate-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400';
+          tabStudent.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-150 text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400';
+          desktopQuickNav.innerHTML = `
+            <a href="#dispatch-queue" class="hover:text-white transition-colors whitespace-nowrap shrink-0">Dispatch Queue</a>
+            <a href="#broadcast-controls" class="hover:text-white transition-colors whitespace-nowrap shrink-0">Broadcast</a>
+            <a href="#shelter-controls" class="hover:text-white transition-colors whitespace-nowrap shrink-0">Shelters</a>
+          `;
+        }
+
+        const pendingCount = state.incidents.filter(i => i.status === 'Pending').length;
+        if (pendingCount > 0) {
+          pendingBadge.textContent = String(pendingCount);
+          pendingBadge.classList.remove('hidden');
+        } else {
+          pendingBadge.classList.add('hidden');
+        }
+      }
+
+      function renderBroadcastTicker() {
+        const bar = document.getElementById('broadcastTickerBar');
+        const levelText = document.getElementById('broadcastLevelText');
+        const levelTag = document.getElementById('broadcastLevelTag');
+        const track = document.getElementById('tickerTrack');
+        const updatedMeta = document.getElementById('broadcastUpdatedMeta');
+
+        const { level, message, updatedAt } = state.broadcast;
+        const safeMsg = escapeHTML(message || 'No active campus alerts.');
+
+        if (level === 'critical') {
+          bar.className = 'border-t border-red-500/40 bg-red-950/75 text-red-100 transition-colors duration-200';
+          levelTag.className = 'flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-bold tracking-wide uppercase whitespace-nowrap text-red-300';
+          levelText.textContent = 'Critical Alert';
+        } else if (level === 'clear') {
+          bar.className = 'border-t border-emerald-500/35 bg-emerald-950/60 text-emerald-100 transition-colors duration-200';
+          levelTag.className = 'flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-bold tracking-wide uppercase whitespace-nowrap text-emerald-300';
+          levelText.textContent = 'All Clear';
+        } else {
+          bar.className = 'border-t border-amber-500/35 bg-amber-950/60 text-amber-100 transition-colors duration-200';
+          levelTag.className = 'flex items-center gap-1.5 shrink-0 font-mono text-[11px] font-bold tracking-wide uppercase whitespace-nowrap text-amber-300';
+          levelText.textContent = 'Campus Advisory';
+        }
+
+        const chunk = `<span class="inline-flex items-center gap-6 pr-12">${safeMsg}<span class="opacity-45" aria-hidden="true">•</span><span>CampusShield Live Broadcast</span><span class="opacity-45" aria-hidden="true">•</span></span>`;
+        track.innerHTML = chunk + chunk + chunk + chunk;
+        updatedMeta.textContent = `Updated ${formatTimeElapsed(updatedAt)}`;
+      }
+
+      function renderStudentSosSelectors() {
+        const zoneGrid = document.getElementById('zoneSelectorGrid');
+        const typeGrid = document.getElementById('typeSelectorGrid');
+        const zoneSummary = document.getElementById('selectedZoneSummary');
+        const typeSummary = document.getElementById('selectedTypeSummary');
+        const preview = document.getElementById('sosTargetPreview');
+
+        zoneSummary.textContent = state.selectedZone;
+        typeSummary.textContent = state.selectedType;
+        preview.textContent = `${state.selectedZone} · ${state.selectedType}`;
+
+        zoneGrid.innerHTML = CAMPUS_ZONES.map(zone => {
+          const active = state.selectedZone === zone;
+          return `
+            <button
+              type="button"
+              data-select-zone="${escapeHTML(zone)}"
+              aria-pressed="${active}"
+              class="min-h-[44px] px-3 py-2 rounded-lg border text-left text-xs sm:text-[13px] font-medium leading-tight transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer ${
+                active
+                  ? 'bg-slate-100 text-slate-950 border-white font-semibold shadow-sm'
+                  : 'bg-canvas text-slate-200 border-slate-700 hover:border-slate-500 hover:bg-slate-800/70'
+              }"
+            >
+              ${escapeHTML(zone)}
+            </button>
+          `;
+        }).join('');
+
+        typeGrid.innerHTML = EMERGENCY_TYPES.map(type => {
+          const active = state.selectedType === type.id;
+          return `
+            <button
+              type="button"
+              data-select-type="${escapeHTML(type.id)}"
+              aria-pressed="${active}"
+              class="min-h-[44px] px-3 py-2 rounded-lg border flex items-center justify-center sm:justify-start gap-2 text-xs sm:text-[13px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer ${
+                active
+                  ? 'bg-red-500/20 text-white border-emergency font-semibold'
+                  : 'bg-canvas text-slate-200 border-slate-700 hover:border-slate-500 hover:bg-slate-800/70'
+              }"
+            >
+              <span class="${active ? 'text-red-300' : type.colorClass}">${ICONS[type.icon]}</span>
+              <span class="truncate">${escapeHTML(type.shortLabel || type.label)}</span>
+            </button>
+          `;
+        }).join('');
+
+        renderSosPanelState();
+      }
+
+      function renderSosPanelState() {
+        const readyEl = document.getElementById('sosReadyContainer');
+        const confirmEl = document.getElementById('sosConfirmationBanner');
+        const activeIncident = state.incidents.find(i => i.id === state.lastSubmittedIncidentId);
+
+        if (uiState.showingConfirmation && activeIncident) {
+          readyEl.classList.add('hidden');
+          confirmEl.classList.remove('hidden');
+
+          const statusMeta = getIncidentStatusMeta(activeIncident.status);
+          document.getElementById('confirmIncidentId').textContent = activeIncident.id;
+          document.getElementById('confirmIncidentZone').textContent = activeIncident.zone;
+          document.getElementById('confirmIncidentType').textContent = activeIncident.type;
+          document.getElementById('confirmIncidentTime').textContent = `${formatClockTime(activeIncident.createdAt)} (${formatTimeElapsed(activeIncident.createdAt)})`;
+
+          const statusEl = document.getElementById('confirmIncidentStatus');
+          statusEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded border ${statusMeta.badgeClasses}">${statusMeta.icon}${escapeHTML(statusMeta.label)}</span>`;
+        } else {
+          confirmEl.classList.add('hidden');
+          readyEl.classList.remove('hidden');
+        }
+
+        // Student submitted alerts tracker
+        const recentWrap = document.getElementById('studentRecentAlertsWrap');
+        const recentList = document.getElementById('studentRecentAlertsList');
+        const studentAlerts = state.incidents
+          .filter(i => i.submittedByStudent)
+          .sort((a, b) => b.createdAt - a.createdAt);
+
+        if (studentAlerts.length === 0) {
+          recentWrap.classList.add('hidden');
+        } else {
+          recentWrap.classList.remove('hidden');
+          recentList.innerHTML = studentAlerts.map(alert => {
+            const meta = getIncidentStatusMeta(alert.status);
+            return `
+              <div class="py-3 first:pt-1 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm">
+                    <span class="font-mono font-semibold text-white tabular-nums">${escapeHTML(alert.id)}</span>
+                    <span class="text-slate-600" aria-hidden="true">·</span>
+                    <span class="text-slate-200 font-medium">${escapeHTML(alert.type)}</span>
+                    <span class="text-slate-600" aria-hidden="true">·</span>
+                    <span class="text-slate-300">${escapeHTML(alert.zone)}</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-0.5 font-mono tabular-nums">Reported ${formatTimeElapsed(alert.createdAt)}</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 self-start sm:self-center text-xs font-semibold px-2.5 py-1 rounded border shrink-0 ${meta.badgeClasses}">
+                  ${meta.icon}
+                  <span>${escapeHTML(meta.label)}</span>
+                </span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function renderStudentShelters() {
+        const grid = document.getElementById('studentSheltersGrid');
+        const summary = document.getElementById('shelterSummaryLine');
+
+        const totalOcc = state.shelters.reduce((sum, s) => sum + s.occupancy, 0);
+        const totalCap = state.shelters.reduce((sum, s) => sum + s.capacity, 0);
+        const totalAvail = Math.max(0, totalCap - totalOcc);
+        summary.textContent = `${totalAvail} seats open · ${totalOcc} / ${totalCap} occupied`;
+
+        grid.innerHTML = state.shelters.map(shelter => {
+          const status = getShelterStatus(shelter);
+          const pct = shelter.capacity > 0 ? Math.min(100, Math.round((shelter.occupancy / shelter.capacity) * 100)) : 100;
+          const remaining = Math.max(0, shelter.capacity - shelter.occupancy);
+
+          return `
+            <article class="bg-surface border border-slate-700/80 rounded-xl p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="font-display text-base sm:text-lg font-bold text-white leading-snug">
+                    ${escapeHTML(shelter.name)}
+                  </h3>
+                  <p class="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
+                    ${ICONS.mapPin}
+                    <span>${escapeHTML(shelter.distance)}</span>
+                  </p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded border shrink-0 whitespace-nowrap ${status.badgeClasses}">
+                  ${status.icon}
+                  <span>${escapeHTML(status.label)}</span>
+                </span>
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
+                  <span class="font-mono font-semibold text-white tabular-nums">${shelter.occupancy} / ${shelter.capacity} capacity</span>
+                  <span class="font-mono text-xs text-slate-400 tabular-nums">${pct}% full · ${remaining} open</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-canvas overflow-hidden" role="progressbar" aria-valuenow="${shelter.occupancy}" aria-valuemin="0" aria-valuemax="${shelter.capacity}" aria-label="${escapeHTML(shelter.name)} occupancy">
+                  <div class="h-full ${status.barClass} rounded-full transition-all duration-300" style="width: ${pct}%;"></div>
+                </div>
+              </div>
+
+              <p class="text-xs text-slate-300 leading-relaxed pt-2 border-t border-slate-700/70">
+                ${escapeHTML(shelter.directions)}
+              </p>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderGuides() {
+        const tabsEl = document.getElementById('guideFilterTabs');
+        const gridEl = document.getElementById('guideCardsGrid');
+        const categories = ['All', 'Fire', 'Earthquake', 'Medical', 'Storm'];
+
+        tabsEl.innerHTML = categories.map(cat => {
+          const active = uiState.guideCategory === cat;
+          return `
+            <button
+              type="button"
+              data-guide-cat="${cat}"
+              aria-pressed="${active}"
+              class="px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                active ? 'bg-slate-100 text-slate-950' : 'text-slate-300 hover:text-white'
+              }"
+            >
+              ${cat}
+            </button>
+          `;
+        }).join('');
+
+        const q = uiState.guideQuery.trim().toLowerCase();
+        const filtered = EMERGENCY_GUIDES.filter(g => {
+          const matchCat = uiState.guideCategory === 'All' || g.category === uiState.guideCategory;
+          if (!matchCat) return false;
+          if (!q) return true;
+          const haystack = `${g.title} ${g.category} ${g.summary} ${g.warning} ${g.steps.join(' ')}`.toLowerCase();
+          return haystack.includes(q);
+        });
+
+        if (filtered.length === 0) {
+          gridEl.innerHTML = `
+            <div class="sm:col-span-2 bg-surface border border-slate-700/80 rounded-xl p-8 text-center space-y-2">
+              <p class="font-display font-semibold text-white">No guides match "${escapeHTML(uiState.guideQuery)}"</p>
+              <p class="text-xs text-slate-400">Try clearing your search or selecting a different category.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const catIcons = {
+          Fire: ICONS.fire,
+          Earthquake: ICONS.weather,
+          Medical: ICONS.medical,
+          Storm: ICONS.weather
+        };
+
+        gridEl.innerHTML = filtered.map(g => `
+          <article class="bg-surface border border-slate-700/80 ${g.borderHover} rounded-xl p-5 flex flex-col justify-between gap-4 transition-colors duration-150">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="inline-flex items-center gap-1.5 font-semibold ${g.accent}">
+                  ${catIcons[g.category] || ICONS.alertCircle}
+                  <span>${escapeHTML(g.category)}</span>
+                </span>
+                <span class="text-slate-400 font-mono text-[11px]">${escapeHTML(g.readTime)}</span>
+              </div>
+              <h3 class="font-display text-lg font-bold text-white leading-snug">
+                ${escapeHTML(g.title)}
+              </h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                ${escapeHTML(g.summary)}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-slate-700/70 flex items-center justify-between gap-2">
+              <span class="text-xs text-slate-400">${g.steps.length} action steps</span>
+              <button
+                type="button"
+                data-open-guide="${escapeHTML(g.id)}"
+                class="h-9 px-3.5 rounded-lg bg-canvas hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-100 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer"
+              >
+                Open Protocol
+              </button>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      function renderChecklist() {
+        const listEl = document.getElementById('safetyChecklistItems');
+        const progressText = document.getElementById('checklistProgressText');
+        const progressBar = document.getElementById('checklistProgressBar');
+        const completeNotice = document.getElementById('checklistCompleteNotice');
+
+        const total = state.checklist.length;
+        const done = state.checklist.filter(item => item.checked).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        progressText.textContent = `${done} / ${total}`;
+        progressBar.style.width = `${pct}%`;
+        completeNotice.textContent = total > 0 && done === total ? 'All items ready' : '';
+
+        listEl.innerHTML = state.checklist.map(item => `
+          <li class="flex items-start justify-between gap-2 group rounded-lg hover:bg-canvas/70 px-2 py-2 transition-colors">
+            <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+              <input
+                type="checkbox"
+                data-toggle-check="${escapeHTML(item.id)}"
+                ${item.checked ? 'checked' : ''}
+                class="mt-0.5 w-4 h-4 rounded border-slate-600 bg-canvas text-safe accent-emerald-500 cursor-pointer shrink-0"
+              />
+              <span class="text-xs sm:text-sm leading-snug ${item.checked ? 'line-through text-slate-500' : 'text-slate-200'}">
+                ${escapeHTML(item.text)}
+              </span>
+            </label>
+            ${item.custom ? `
+              <button
+                type="button"
+                data-delete-check="${escapeHTML(item.id)}"
+                aria-label="Remove item"
+                class="text-slate-500 hover:text-red-400 p-1 rounded transition-colors shrink-0"
+              >
+                ${ICONS.trash}
+              </button>
+            ` : ''}
+          </li>
+        `).join('');
+      }
+
+      function renderAdminMetrics() {
+        const pending = state.incidents.filter(i => i.status === 'Pending').length;
+        const dispatched = state.incidents.filter(i => i.status === 'Dispatched').length;
+        const resolved = state.incidents.filter(i => i.status === 'Resolved').length;
+        const totalOcc = state.shelters.reduce((sum, s) => sum + s.occupancy, 0);
+        const totalCap = state.shelters.reduce((sum, s) => sum + s.capacity, 0);
+        const pct = totalCap > 0 ? Math.round((totalOcc / totalCap) * 100) : 0;
+
+        document.getElementById('metricPending').textContent = String(pending);
+        document.getElementById('metricDispatched').textContent = String(dispatched);
+        document.getElementById('metricResolved').textContent = String(resolved);
+        document.getElementById('metricShelterLoad').textContent = `${pct}%`;
+        document.getElementById('metricShelterFraction').textContent = `${totalOcc} / ${totalCap} occupants`;
+      }
+
+      function renderAdminDispatchQueue() {
+        const filtersEl = document.getElementById('adminStatusFilters');
+        const listEl = document.getElementById('adminIncidentsList');
+        const statuses = ['All', 'Pending', 'Dispatched', 'Resolved'];
+
+        filtersEl.innerHTML = statuses.map(st => {
+          const active = uiState.adminStatusFilter === st;
+          const count = st === 'All'
+            ? state.incidents.length
+            : state.incidents.filter(i => i.status === st).length;
+          return `
+            <button
+              type="button"
+              data-admin-filter="${st}"
+              aria-pressed="${active}"
+              class="px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                active ? 'bg-slate-100 text-slate-950' : 'text-slate-300 hover:text-white'
+              }"
+            >
+              ${st} <span class="font-mono tabular-nums opacity-75 ml-0.5">${count}</span>
+            </button>
+          `;
+        }).join('');
+
+        const q = uiState.adminQuery.trim().toLowerCase();
+        const sorted = [...state.incidents].sort((a, b) => b.createdAt - a.createdAt);
+        const filtered = sorted.filter(inc => {
+          const matchStatus = uiState.adminStatusFilter === 'All' || inc.status === uiState.adminStatusFilter;
+          if (!matchStatus) return false;
+          if (!q) return true;
+          const hay = `${inc.id} ${inc.type} ${inc.zone} ${inc.note || ''} ${inc.status}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-surface border border-slate-700/80 rounded-xl p-10 text-center space-y-2">
+              <p class="font-display font-semibold text-white">No incidents in this view</p>
+              <p class="text-xs text-slate-400">Adjust the status filter or simulate a test SOS alert.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(inc => {
+          const statusMeta = getIncidentStatusMeta(inc.status);
+          const typeMeta = getTypeMeta(inc.type);
+          const isPending = inc.status === 'Pending';
+          const isDispatched = inc.status === 'Dispatched';
+          const isResolved = inc.status === 'Resolved';
+
+          return `
+            <article class="bg-surface border border-slate-700/80 rounded-xl p-5 space-y-4 transition-colors duration-150">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span class="font-mono text-xs sm:text-sm font-bold text-white tabular-nums">${escapeHTML(inc.id)}</span>
+                    <span class="text-slate-600" aria-hidden="true">·</span>
+                    <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold ${typeMeta.colorClass}">
+                      ${ICONS[typeMeta.icon]}
+                      <span>${escapeHTML(inc.type)}</span>
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-300">
+                    <span class="inline-flex items-center gap-1">${ICONS.mapPin} ${escapeHTML(inc.zone)}</span>
+                    <span class="text-slate-600" aria-hidden="true">·</span>
+                    <span class="inline-flex items-center gap-1 font-mono tabular-nums text-slate-400">${ICONS.clock} ${formatTimeElapsed(inc.createdAt)}</span>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded border shrink-0 whitespace-nowrap ${statusMeta.badgeClasses}">
+                  ${statusMeta.icon}
+                  <span>${escapeHTML(statusMeta.label)}</span>
+                </span>
+              </div>
+
+              ${inc.note ? `
+                <p class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-canvas/70 border border-slate-700/60 rounded-lg px-3.5 py-2.5">
+                  ${escapeHTML(inc.note)}
+                </p>
+              ` : ''}
+
+              <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-700/70">
+                <span class="font-mono text-[11px] text-slate-400 tabular-nums">
+                  Logged ${formatClockTime(inc.createdAt)}
+                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                  ${isPending ? `
+                    <button
+                      type="button"
+                      data-action-dispatch="${escapeHTML(inc.id)}"
+                      class="h-9 px-3.5 rounded-lg bg-warning hover:bg-amber-400 text-slate-950 text-xs font-bold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 cursor-pointer"
+                    >
+                      Dispatch Team
+                    </button>
+                  ` : ''}
+                  ${!isResolved ? `
+                    <button
+                      type="button"
+                      data-action-resolve="${escapeHTML(inc.id)}"
+                      class="h-9 px-3.5 rounded-lg bg-safe hover:bg-emerald-400 text-slate-950 text-xs font-bold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 cursor-pointer"
+                    >
+                      Mark Resolved
+                    </button>
+                  ` : `
+                    <button
+                      type="button"
+                      data-action-reopen="${escapeHTML(inc.id)}"
+                      class="h-9 px-3.5 rounded-lg bg-canvas hover:bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                    >
+                      Reopen
+                    </button>
+                  `}
+                  ${isDispatched ? `
+                    <span class="sr-only">Currently dispatched</span>
+                  ` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderAdminBroadcastControls() {
+        const input = document.getElementById('broadcastInput');
+        const charCount = document.getElementById('broadcastCharCount');
+        if (document.activeElement !== input) {
+          input.value = state.broadcast.message;
+        }
+        charCount.textContent = `${input.value.length} / 240`;
+
+        document.querySelectorAll('.broadcast-level-btn').forEach(btn => {
+          const level = btn.getAttribute('data-broadcast-level');
+          const active = uiState.draftBroadcastLevel === level;
+          if (level === 'critical') {
+            btn.className = `broadcast-level-btn h-9 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              active ? 'bg-emergency text-white border-red-400' : 'bg-canvas text-slate-300 border-slate-700 hover:border-slate-500'
+            }`;
+          } else if (level === 'clear') {
+            btn.className = `broadcast-level-btn h-9 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              active ? 'bg-safe text-slate-950 border-emerald-400' : 'bg-canvas text-slate-300 border-slate-700 hover:border-slate-500'
+            }`;
+          } else {
+            btn.className = `broadcast-level-btn h-9 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              active ? 'bg-warning text-slate-950 border-amber-400' : 'bg-canvas text-slate-300 border-slate-700 hover:border-slate-500'
+            }`;
+          }
+        });
+      }
+
+      function renderAdminShelters() {
+        const container = document.getElementById('adminSheltersList');
+        container.innerHTML = state.shelters.map(shelter => {
+          const status = getShelterStatus(shelter);
+          const pct = shelter.capacity > 0 ? Math.min(100, Math.round((shelter.occupancy / shelter.capacity) * 100)) : 100;
+          const atMin = shelter.occupancy <= 0;
+          const atMax = shelter.occupancy >= shelter.capacity;
+
+          return `
+            <div class="py-4 first:pt-1 last:pb-0 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-white leading-snug">${escapeHTML(shelter.name)}</h3>
+                  <p class="font-mono text-xs text-slate-400 tabular-nums mt-0.5">${shelter.occupancy} / ${shelter.capacity} (${pct}%)</p>
+                </div>
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border shrink-0 whitespace-nowrap ${status.badgeClasses}">
+                  ${escapeHTML(status.label)}
+                </span>
+              </div>
+
+              <div class="h-2 w-full rounded-full bg-canvas overflow-hidden">
+                <div class="h-full ${status.barClass} rounded-full transition-all duration-300" style="width: ${pct}%;"></div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-shelter-dec="${escapeHTML(shelter.id)}"
+                    ${atMin ? 'disabled' : ''}
+                    class="h-9 min-w-[54px] px-2.5 rounded-lg border border-slate-600 bg-canvas hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-mono font-bold text-slate-100 transition-colors cursor-pointer"
+                  >
+                    -10
+                  </button>
+                  <button
+                    type="button"
+                    data-shelter-inc="${escapeHTML(shelter.id)}"
+                    ${atMax ? 'disabled' : ''}
+                    class="h-9 min-w-[54px] px-2.5 rounded-lg border border-slate-600 bg-canvas hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-mono font-bold text-slate-100 transition-colors cursor-pointer"
+                  >
+                    +10
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  data-shelter-toggle-full="${escapeHTML(shelter.id)}"
+                  class="text-xs font-medium text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
+                >
+                  ${atMax ? 'Clear (-50)' : 'Set Full'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderHeaderAndMode();
+        renderBroadcastTicker();
+        renderStudentSosSelectors();
+        renderStudentShelters();
+        renderGuides();
+        renderChecklist();
+        renderAdminMetrics();
+        renderAdminDispatchQueue();
+        renderAdminBroadcastControls();
+        renderAdminShelters();
+      }
+
+      // ---- ACTIONS ----
+
+      function switchMode(mode) {
+        if (state.mode === mode) return;
+        state.mode = mode;
+        saveState();
+        renderHeaderAndMode();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function submitIncident(zone, type, note, submittedByStudent) {
+        const incident = {
+          id: generateIncidentId(),
+          zone,
+          type,
+          note: (note || '').trim(),
+          status: 'Pending',
+          createdAt: Date.now(),
+          dispatchedAt: null,
+          resolvedAt: null,
+          submittedByStudent
+        };
+        state.incidents.unshift(incident);
+        if (submittedByStudent) {
+          state.lastSubmittedIncidentId = incident.id;
+          uiState.showingConfirmation = true;
+        }
+        saveState();
+        renderAll();
+        return incident;
+      }
+
+      function updateIncidentStatus(incidentId, nextStatus) {
+        const inc = state.incidents.find(i => i.id === incidentId);
+        if (!inc) return;
+        inc.status = nextStatus;
+        if (nextStatus === 'Dispatched') {
+          inc.dispatchedAt = Date.now();
+          showToast(`Team dispatched to ${inc.zone} (${inc.id})`, 'warning');
+        } else if (nextStatus === 'Resolved') {
+          inc.resolvedAt = Date.now();
+          showToast(`Incident ${inc.id} marked resolved`, 'success');
+        } else {
+          inc.resolvedAt = null;
+          showToast(`Incident ${inc.id} reopened`, 'info');
+        }
+        saveState();
+        renderHeaderAndMode();
+        renderSosPanelState();
+        renderAdminMetrics();
+        renderAdminDispatchQueue();
+      }
+
+      function adjustShelter(shelterId, delta) {
+        const shelter = state.shelters.find(s => s.id === shelterId);
+        if (!shelter) return;
+        const nextVal = Math.max(0, Math.min(shelter.capacity, shelter.occupancy + delta));
+        if (nextVal === shelter.occupancy) return;
+        shelter.occupancy = nextVal;
+        saveState();
+        renderStudentShelters();
+        renderAdminShelters();
+        renderAdminMetrics();
+      }
+
+      function openGuideModal(guideId) {
+        const guide = EMERGENCY_GUIDES.find(g => g.id === guideId);
+        if (!guide) return;
+        document.getElementById('guideModalCategory').textContent = `${guide.category} Protocol · ${guide.readTime}`;
+        document.getElementById('guideModalTitle').textContent = guide.title;
+        document.getElementById('guideModalBody').innerHTML = `
+          <div class="rounded-lg bg-red-500/15 border border-red-500/35 p-3.5 text-xs sm:text-sm text-red-200 leading-relaxed">
+            <strong class="font-semibold text-red-100">Critical reminder:</strong> ${escapeHTML(guide.warning)}
+          </div>
+          <ol class="space-y-3 pt-1">
+            ${guide.steps.map((step, idx) => `
+              <li class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-canvas border border-slate-600 font-mono text-xs font-bold text-slate-200 flex items-center justify-center shrink-0 mt-0.5 tabular-nums">${idx + 1}</span>
+                <span>${escapeHTML(step)}</span>
+              </li>
+            `).join('')}
+          </ol>
+        `;
+        document.getElementById('guideModal').classList.remove('hidden');
+      }
+
+      function closeGuideModal() {
+        document.getElementById('guideModal').classList.add('hidden');
+      }
+
+      function openResetModal() {
+        document.getElementById('resetModal').classList.remove('hidden');
+      }
+
+      function closeResetModal() {
+        document.getElementById('resetModal').classList.add('hidden');
+      }
+
+      // ---- EVENT LISTENERS ----
+
+      document.getElementById('tabStudent').addEventListener('click', () => switchMode('student'));
+      document.getElementById('tabAdmin').addEventListener('click', () => switchMode('admin'));
+      document.getElementById('brandHomeLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Zone / Type selection delegation
+      document.getElementById('zoneSelectorGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-select-zone]');
+        if (!btn) return;
+        state.selectedZone = btn.getAttribute('data-select-zone');
+        saveState();
+        renderStudentSosSelectors();
+      });
+
+      document.getElementById('typeSelectorGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-select-type]');
+        if (!btn) return;
+        state.selectedType = btn.getAttribute('data-select-type');
+        saveState();
+        renderStudentSosSelectors();
+      });
+
+      // Copy direct hotline numbers
+      document.querySelectorAll('[data-copy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-copy');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(val).then(() => {
+              showToast(`Copied emergency line: ${val}`, 'info');
+            }).catch(() => {
+              showToast(`Emergency line: ${val}`, 'info');
+            });
+          } else {
+            showToast(`Emergency line: ${val}`, 'info');
+          }
+        });
+      });
+
+      // Trigger SOS Alert
+      document.getElementById('triggerSosBtn').addEventListener('click', () => {
+        const noteInput = document.getElementById('sosNoteInput');
+        const created = submitIncident(state.selectedZone, state.selectedType, noteInput.value, true);
+        noteInput.value = '';
+        showToast(`SOS Alert ${created.id} sent to Security Command`, 'error');
+      });
+
+      document.getElementById('sendAnotherSosBtn').addEventListener('click', () => {
+        uiState.showingConfirmation = false;
+        renderSosPanelState();
+      });
+
+      document.getElementById('viewInAdminBtn').addEventListener('click', () => {
+        switchMode('admin');
+      });
+
+      // Guides search & filtering
+      document.getElementById('guideSearchInput').addEventListener('input', (e) => {
+        uiState.guideQuery = e.target.value;
+        renderGuides();
+      });
+
+      document.getElementById('guideFilterTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-guide-cat]');
+        if (!btn) return;
+        uiState.guideCategory = btn.getAttribute('data-guide-cat');
+        renderGuides();
+      });
+
+      document.getElementById('guideCardsGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-open-guide]');
+        if (!btn) return;
+        openGuideModal(btn.getAttribute('data-open-guide'));
+      });
+
+      // Checklist interactions
+      document.getElementById('safetyChecklistItems').addEventListener('change', (e) => {
+        const input = e.target.closest('[data-toggle-check]');
+        if (!input) return;
+        const item = state.checklist.find(c => c.id === input.getAttribute('data-toggle-check'));
+        if (!item) return;
+        item.checked = input.checked;
+        saveState();
+        renderChecklist();
+      });
+
+      document.getElementById('safetyChecklistItems').addEventListener('click', (e) => {
+        const del = e.target.closest('[data-delete-check]');
+        if (!del) return;
+        const id = del.getAttribute('data-delete-check');
+        state.checklist = state.checklist.filter(c => c.id !== id);
+        saveState();
+        renderChecklist();
+      });
+
+      document.getElementById('addChecklistForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newChecklistInput');
+        const text = input.value.trim();
+        if (!text) return;
+        state.checklist.push({
+          id: `chk-${Date.now()}`,
+          text,
+          checked: false,
+          custom: true
+        });
+        input.value = '';
+        saveState();
+        renderChecklist();
+        showToast('Checklist item added', 'success');
+      });
+
+      document.getElementById('clearChecklistBtn').addEventListener('click', () => {
+        state.checklist.forEach(item => { item.checked = false; });
+        saveState();
+        renderChecklist();
+      });
+
+      // Admin queue controls
+      document.getElementById('adminStatusFilters').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-admin-filter]');
+        if (!btn) return;
+        uiState.adminStatusFilter = btn.getAttribute('data-admin-filter');
+        renderAdminDispatchQueue();
+      });
+
+      document.getElementById('adminSearchInput').addEventListener('input', (e) => {
+        uiState.adminQuery = e.target.value;
+        renderAdminDispatchQueue();
+      });
+
+      document.getElementById('adminIncidentsList').addEventListener('click', (e) => {
+        const dispatchBtn = e.target.closest('[data-action-dispatch]');
+        if (dispatchBtn) {
+          updateIncidentStatus(dispatchBtn.getAttribute('data-action-dispatch'), 'Dispatched');
+          return;
+        }
+        const resolveBtn = e.target.closest('[data-action-resolve]');
+        if (resolveBtn) {
+          updateIncidentStatus(resolveBtn.getAttribute('data-action-resolve'), 'Resolved');
+          return;
+        }
+        const reopenBtn = e.target.closest('[data-action-reopen]');
+        if (reopenBtn) {
+          updateIncidentStatus(reopenBtn.getAttribute('data-action-reopen'), 'Pending');
+        }
+      });
+
+      document.getElementById('adminSimulateAlertBtn').addEventListener('click', () => {
+        const sampleNotes = [
+          'Emergency call point activated in corridor near east stairwell.',
+          'Water leak near electrical panel reported by student patrol.',
+          'Sprained ankle reported during intramural match on court 2.',
+          'Unattended baggage flagged at entrance checkpoint.'
+        ];
+        const zone = CAMPUS_ZONES[Math.floor(Math.random() * CAMPUS_ZONES.length)];
+        const type = EMERGENCY_TYPES[Math.floor(Math.random() * EMERGENCY_TYPES.length)].id;
+        const note = sampleNotes[Math.floor(Math.random() * sampleNotes.length)];
+        const inc = submitIncident(zone, type, note, false);
+        uiState.adminStatusFilter = 'All';
+        renderAdminDispatchQueue();
+        showToast(`Simulated alert ${inc.id} added (${zone})`, 'error');
+      });
+
+      // Broadcast controls
+      document.querySelectorAll('.broadcast-level-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          uiState.draftBroadcastLevel = btn.getAttribute('data-broadcast-level');
+          renderAdminBroadcastControls();
+        });
+      });
+
+      document.getElementById('broadcastInput').addEventListener('input', (e) => {
+        document.getElementById('broadcastCharCount').textContent = `${e.target.value.length} / 240`;
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = BROADCAST_PRESETS[btn.getAttribute('data-preset')];
+          if (!preset) return;
+          uiState.draftBroadcastLevel = preset.level;
+          const input = document.getElementById('broadcastInput');
+          input.value = preset.message;
+          renderAdminBroadcastControls();
+        });
+      });
+
+      document.getElementById('broadcastForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('broadcastInput').value.trim();
+        if (!msg) {
+          showToast('Please enter a broadcast message first.', 'warning');
+          return;
+        }
+        state.broadcast = {
+          level: uiState.draftBroadcastLevel,
+          message: msg,
+          updatedAt: Date.now()
+        };
+        saveState();
+        renderBroadcastTicker();
+        showToast('Campus-wide broadcast updated', 'success');
+      });
+
+      // Admin shelter controls
+      document.getElementById('adminSheltersList').addEventListener('click', (e) => {
+        const decBtn = e.target.closest('[data-shelter-dec]');
+        if (decBtn) {
+          adjustShelter(decBtn.getAttribute('data-shelter-dec'), -10);
+          return;
+        }
+        const incBtn = e.target.closest('[data-shelter-inc]');
+        if (incBtn) {
+          adjustShelter(incBtn.getAttribute('data-shelter-inc'), 10);
+          return;
+        }
+        const fullBtn = e.target.closest('[data-shelter-toggle-full]');
+        if (fullBtn) {
+          const id = fullBtn.getAttribute('data-shelter-toggle-full');
+          const shelter = state.shelters.find(s => s.id === id);
+          if (!shelter) return;
+          const delta = shelter.occupancy >= shelter.capacity ? -50 : shelter.capacity - shelter.occupancy;
+          adjustShelter(id, delta);
+        }
+      });
+
+      // Modals
+      document.getElementById('closeGuideModalBtn').addEventListener('click', closeGuideModal);
+      document.getElementById('doneGuideModalBtn').addEventListener('click', closeGuideModal);
+      document.getElementById('guideModal').addEventListener('click', (e) => {
+        if (e.target.id === 'guideModal') closeGuideModal();
+      });
+
+      document.getElementById('resetDemoBtn').addEventListener('click', openResetModal);
+      document.getElementById('cancelResetBtn').addEventListener('click', closeResetModal);
+      document.getElementById('resetModal').addEventListener('click', (e) => {
+        if (e.target.id === 'resetModal') closeResetModal();
+      });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        const currentMode = state.mode;
+        state = createDefaultState();
+        state.mode = currentMode;
+        uiState.showingConfirmation = false;
+        uiState.draftBroadcastLevel = state.broadcast.level;
+        uiState.guideCategory = 'All';
+        uiState.guideQuery = '';
+        uiState.adminStatusFilter = 'All';
+        uiState.adminQuery = '';
+        document.getElementById('guideSearchInput').value = '';
+        document.getElementById('adminSearchInput').value = '';
+        saveState();
+        closeResetModal();
+        renderAll();
+        showToast('Demo data restored to default scenario', 'info');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeGuideModal();
+          closeResetModal();
+        }
+      });
+
+      // Live clock & relative time refresh
+      function updateLiveClock() {
+        const clock = document.getElementById('studentClockLabel');
+        if (clock) {
+          clock.textContent = formatClockTime(Date.now());
+        }
+      }
+
+      updateLiveClock();
+      renderAll();
+
+      setInterval(updateLiveClock, 1000);
+      setInterval(() => {
+        renderBroadcastTicker();
+        renderAdminDispatchQueue();
+        renderSosPanelState();
+      }, 20000);
+    })();
+  </script>
+</body>
+</html>
